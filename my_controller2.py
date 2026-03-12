@@ -40,6 +40,8 @@ leftMotor.setPosition(float('inf'))
 rightMotor.setPosition(float('inf'))
 leftMotor.setVelocity(0.0)
 rightMotor.setVelocity(0.0)
+stopper_to_distance_sensor = [0.0, -1000.0]
+count_turner = 0
 
 class CommandCenter():
     def __init__(self, time):
@@ -63,7 +65,20 @@ class CommandCenter():
         self.front_right_obstacle = False
         self.front_front_right_obstacle = False
         self.front_front_left_obstacle = False
+        self.f_forward_while_right = False
+        self.f_forward_while_left = False
+        self.f_turn_been_left = False
+        self.f_turn_been_right = False
+        self.f_1 = False
+        self.f_2 = False
+        self.f_3 = False
+        self.f_4 = False
+        self.f_5 = False
+        self.f_6 = False
+        self.stop = False
+        self.invertion = False
         self.time = time
+        self.dodep_time = 0.0
     
     def update_time_now(self, time):
         self.time = time
@@ -79,95 +94,114 @@ class CommandCenter():
         self.front_front_right_obstacle = args[0] > 80.0
         self.front_front_left_obstacle = args[7] > 80.0
     
-    def turn_left(self):
-        print('1')
+    def updator(self):
+        self.forward_while_left()
+        self.forward_while_right()
+        print(self.time, self.dodep_time, self.f_turn_been_left)
+        if round(self.time - self.dodep_time, 1) == 0.8 and self.dodep_time != 0:
+            self.leftSpeed  = 0.0 * self.MAX_SPEED
+            self.rightSpeed = 0.0 * self.MAX_SPEED
+            self.dodep_time = 0.0
+            print(self.f_turn_been_left, self.stop)
+            if self.f_turn_been_left:
+                self.time_past = self.time
+                self.turn_right(True)
+                print('1124123')
+                """if self.stop:
+                    self.f_turn_been_left = False
+                    self.leftSpeed  = 0.5 * self.MAX_SPEED
+                    self.rightSpeed = 0.5 * self.MAX_SPEED
+                    self.stop = False"""
+            if self.f_turn_been_right:
+                self.time_past = self.time
+                self.turn_left(True)
+                print('1124123')
+                """if self.stop:
+                    self.f_turn_been_right = False
+                    self.leftSpeed  = 0.5 * self.MAX_SPEED
+                    self.rightSpeed = 0.5 * self.MAX_SPEED
+                    self.stop = False"""
+   
+    def forward_while_right(self):
+        if self.f_forward_while_right:
+            print(1, self.front_front_right_obstacle, self.front_right_obstacle, self.right_obstacle)
+            self.leftSpeed  = 0.5 * self.MAX_SPEED
+            self.rightSpeed = 0.5 * self.MAX_SPEED
+            print(2)
+            if not self.right_obstacle:
+                print(3)
+                self.f_forward_while_right = False
+                self.dodep_time = self.time 
+                self.f_turn_been_left = True
+                print(4, self.f_turn_been_left)
+    
+    def forward_while_left(self):
+        if self.f_forward_while_left:
+            self.leftSpeed  = 0.5 * self.MAX_SPEED
+            self.rightSpeed = 0.5 * self.MAX_SPEED
+            if not self.left_obstacle:
+                self.f_forward_while_left = False
+                self.dodep_time = self.time
+                self.f_turn_been_right = True
+    
+    def turn_left(self, keep_going=False):
         self.maneur_started_left = True
-        print('2')
-        self.leftSpeed  = 0.5 * self.MAX_SPEED
-        print('3')
-        self.rightSpeed = -0.5 * self.MAX_SPEED
-        print('4')
+        self.leftSpeed  = -0.25 * self.MAX_SPEED
+        self.rightSpeed = 0.25 * self.MAX_SPEED
         print(self.time_past)
         self.time = robot.getTime()
         print(self.time)
-        print('5')
         print('Поворот налево начат')
-        if round(self.time - self.time_past, 1) == 0.8:
-            print('6')
+        if round(self.time - self.time_past, 1) == 1.4:
             self.f_turn_left = False
-            print('7')
             self.maneur_started_left = False
             print('Поворот налево окончен')
-            return_left = True
+            self.f_back_from_left = True
+            if self.right_obstacle:
+                self.f_forward_while_right = True
             self.leftSpeed  = 0.0 * self.MAX_SPEED
             self.rightSpeed = 0.0 * self.MAX_SPEED
+            print(f"left_man:{self.maneur_started_left} \n left_turn_been:{self.f_turn_been_left} \n right_man:{self.maneur_started_right} \n right_turn_been:{self.f_turn_been_right}")
+            #self.stop = True
+            if keep_going:
+                print('keep going')
+                self.stop = True
+                self.leftSpeed  = 0.5 * self.MAX_SPEED
+                self.rightSpeed = 0.5 * self.MAX_SPEED
+                self.maneur_started_left = False
+                self.f_turn_been_right = False
+                print(f"left_man:{self.maneur_started_left} \n left_turn_been:{self.f_turn_been_left} \n right_man:{self.maneur_started_right} \n right_turn_been:{self.f_turn_been_right}")
+
     
-    def turn_right(self):
-        print('1')
+    def turn_right(self, keep_going=False):
         self.maneur_started_right = True
-        print('2')
-        self.leftSpeed  = 0.5 * self.MAX_SPEED
-        print('3')
-        self.rightSpeed = -0.5 * self.MAX_SPEED
-        print('4')
+        self.leftSpeed  = 0.25 * self.MAX_SPEED
+        self.rightSpeed = -0.25 * self.MAX_SPEED
         print(self.time_past)
         self.time = robot.getTime()
         print(self.time)
-        print('5')
         print('Поворот направо начат')
-        if round(self.time - self.time_past, 1) == 0.8:
-            print('6')
+        if round(self.time - self.time_past, 1) == 1.4:
             self.f_turn_right = False
-            print('7')
             self.maneur_started_right = False
             print('Поворот направо окончен')
-            return_right = True
+            self.f_back_from_right = True
+            if self.left_obstacle:
+                self.f_forward_while_left = True
             self.leftSpeed  = 0.0 * self.MAX_SPEED
             self.rightSpeed = 0.0 * self.MAX_SPEED
+            print(f"left_man:{self.maneur_started_left} \n left_turn_been:{self.f_turn_been_left} \n right_man:{self.maneur_started_right} \n right_turn_been:{self.f_turn_been_right}")
+            #self.stop = True
+            if keep_going:
+                print('keep going')
+                self.stop = True
+                self.leftSpeed  = 0.5 * self.MAX_SPEED
+                self.rightSpeed = 0.5 * self.MAX_SPEED
+                self.maneur_started_right = False
+                self.f_turn_been_left = False
+                print(f"left_man:{self.maneur_started_left} \n left_turn_been:{self.f_turn_been_left} \n right_man:{self.maneur_started_right} \n right_turn_been:{self.f_turn_been_right}")
+
         
-    def turn_left_back(self):
-        print('1')
-        self.maneur_started_left = True
-        print('2')
-        self.leftSpeed  = 0.5 * self.MAX_SPEED
-        print('3')
-        self.rightSpeed = -0.5 * self.MAX_SPEED
-        print('4')
-        print(self.time_past)
-        self.time = robot.getTime()
-        print(self.time)
-        print('5')
-        print('Поворот налево начат')
-        if round(self.time - self.time_past, 1) == 0.8:
-            print('6')
-            self.f_turn_left = False
-            print('7')
-            self.maneur_started_left = False
-            print('Поворот налево окончен')
-            self.leftSpeed  = 0.0 * self.MAX_SPEED
-            self.rightSpeed = 0.0 * self.MAX_SPEED
-    
-    def turn_right_back(self):
-        print('1')
-        self.maneur_started_right = True
-        print('2')
-        self.leftSpeed  = 0.5 * self.MAX_SPEED
-        print('3')
-        self.rightSpeed = -0.5 * self.MAX_SPEED
-        print('4')
-        print(self.time_past)
-        self.time = robot.getTime()
-        print(self.time)
-        print('5')
-        print('Поворот направо начат')
-        if round(self.time - self.time_past, 1) == 0.8:
-            print('6')
-            self.f_turn_right = False
-            print('7')
-            self.maneur_started_right = False
-            print('Поворот направо окончен')
-            self.leftSpeed  = 0.0 * self.MAX_SPEED
-            self.rightSpeed = 0.0 * self.MAX_SPEED
     
     def forward(self):
         print('Прямо')
@@ -181,22 +215,6 @@ class CommandCenter():
             print('Не прямо')
             self.leftSpeed  = 0.0 * self.MAX_SPEED
             self.rightSpeed = 0.0 * self.MAX_SPEED
-    
-    def return_to_line_from_right(self):
-        self.forward()
-        self.turn_left_back()
-        self.forward()
-        self.turn_left_back()
-        self.forward()
-        self.turn_right_back()
-    
-    def return_to_line_from_left(self):
-        self.forward()
-        self.turn_right_back()
-        self.forward()
-        self.turn_right_back()
-        self.forward()
-        self.turn_left_back()
 
     def get_speed_command_right(self):
         return self.rightSpeed
@@ -215,7 +233,10 @@ while robot.step(TIME_STEP) != -1:
     time = robot.getTime()
     psValues = []
     for i in range(8):
-        psValues.append(ps[i].getValue())
+        if i == 0:
+            psValues.append(ps[i].getValue() + stopper_to_distance_sensor[count_turner])
+        else:
+            psValues.append(ps[i].getValue())
     cmd.update_time_now(time)
     cmd.update_distance(psValues)
     # Вывод значений датчиков
@@ -237,14 +258,15 @@ while robot.step(TIME_STEP) != -1:
     #    print("Путь свободен")
     
     
-    leftSpeed  = 0.0 * MAX_SPEED
-    rightSpeed = 0.0 * MAX_SPEED
+    leftSpeed  = 0.5 * MAX_SPEED
+    rightSpeed = 0.5 * MAX_SPEED
     # initialize motor speeds at 50% of MAX_SPEED.
-    
     
     if cmd.front_front_right_obstacle and not cmd.f_turn_left and not (cmd.maneur_started_front or cmd.maneur_started_left or cmd.maneur_started_right):
         leftSpeed  = 0.0 * MAX_SPEED
         rightSpeed = 0.0 * MAX_SPEED
+        count_turner = (count_turner + 1) % 2
+
         print('Увидел справа спереди', [cmd.front_front_right_obstacle,
                                         cmd.f_turn_left,
                                         cmd.maneur_started_front,
@@ -258,6 +280,7 @@ while robot.step(TIME_STEP) != -1:
     if cmd.front_front_left_obstacle and not cmd.f_turn_right and not (cmd.maneur_started_front or cmd.maneur_started_left or cmd.maneur_started_right):
         leftSpeed  = 0.0 * MAX_SPEED
         rightSpeed = 0.0 * MAX_SPEED
+        count_turner = (count_turner + 1) % 2
         print('Увидел слева спереди', [cmd.front_front_left_obstacle,
                                         cmd.f_turn_right,
                                         cmd.maneur_started_front,
@@ -269,19 +292,23 @@ while robot.step(TIME_STEP) != -1:
         #time_past = time
         print(time)
     
-
+    cmd.updator()
     if cmd.maneur_started_left:
-        cmd.turn_left()
+        if cmd.f_turn_been_right:
+            print('true', cmd.f_turn_been_left, cmd.f_turn_been_right, cmd.maneur_started_left)
+            cmd.turn_left(True)
+        elif not cmd.f_turn_been_right:
+            print('not true', cmd.f_turn_been_left, cmd.f_turn_been_right, cmd.maneur_started_left)
+            cmd.turn_left()
     if cmd.maneur_started_right:
-        cmd.turn_right()
+        if cmd.f_turn_been_left:
+            print('true', cmd.f_turn_been_left, cmd.f_turn_been_right, cmd.maneur_started_right)
+            cmd.turn_right(True)
+        elif not cmd.f_turn_been_left:
+            print('not true', cmd.f_turn_been_left, cmd.f_turn_been_right, cmd.maneur_started_right)
+            cmd.turn_right()
     if cmd.maneur_started_front:
         cmd.forward()
-    if return_right:
-        cmd.return_to_line_from_right()
-        return_right = False
-    if return_left:
-        cmd.return_to_line_from_left()
-        return_left = False
     """if not (front_right_obstacle and front_front_right_obstacle ) and right_obstacle:
          f_forward = True
          time_past = time
